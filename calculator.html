@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sleek Calculator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #1a1a2e; /* Dark background */
+        }
+        .calculator-grid {
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+        .btn-base {
+            padding: 20px;
+            border-radius: 9999px;
+            font-size: 1.5rem;
+            transition: all 0.15s ease-in-out;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.2), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+            user-select: none;
+        }
+        .btn-dark {
+            background-color: #2c2c54;
+            color: #ffffff;
+        }
+        .btn-dark:hover {
+            background-color: #3d3d70;
+            transform: translateY(-2px);
+        }
+        .btn-orange {
+            background-color: #ff9f0a;
+            color: #1a1a2e;
+            font-weight: 700;
+        }
+        .btn-orange:hover {
+            background-color: #ffb74b;
+            transform: translateY(-2px);
+        }
+        .btn-light {
+            background-color: #4a4a75;
+            color: #ffffff;
+            font-weight: 600;
+        }
+        .btn-light:hover {
+            background-color: #5d5d90;
+            transform: translateY(-2px);
+        }
+        .zero {
+            grid-column: span 2;
+        }
+        .zero .btn-base {
+            width: 100%;
+            text-align: left;
+            padding-left: 32px;
+            border-radius: 50px;
+        }
+        .display {
+            background-color: #111122;
+            min-height: 100px;
+            color: #ffffff;
+            text-align: right;
+            padding: 24px;
+            border-radius: 1rem;
+            margin-bottom: 20px;
+            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.5);
+            overflow-x: auto;
+            white-space: nowrap;
+        }
+        .expression {
+            font-size: 1.5rem;
+            color: #a0a0c0;
+        }
+        .result {
+            font-size: 3rem;
+            font-weight: 700;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+    <div id="calculator" class="w-full max-w-sm p-6 bg-[#1f1f3e] rounded-3xl shadow-2xl transition-all duration-300">
+        <div class="display">
+            <div id="expression" class="expression"></div>
+            <div id="result" class="result">0</div>
+        </div>
+
+        <div class="calculator-grid">
+            <!-- First Row -->
+            <button data-type="clear" class="btn-base btn-light">C</button>
+            <button data-type="delete" class="btn-base btn-light">DEL</button>
+            <button data-value="%" data-type="operator" class="btn-base btn-light">%</button>
+            <button data-value="/" data-type="operator" class="btn-base btn-orange">/</button>
+
+            <!-- Second Row -->
+            <button data-value="7" data-type="number" class="btn-base btn-dark">7</button>
+            <button data-value="8" data-type="number" class="btn-base btn-dark">8</button>
+            <button data-value="9" data-type="number" class="btn-base btn-dark">9</button>
+            <button data-value="*" data-type="operator" class="btn-base btn-orange">x</button>
+
+            <!-- Third Row -->
+            <button data-value="4" data-type="number" class="btn-base btn-dark">4</button>
+            <button data-value="5" data-type="number" class="btn-base btn-dark">5</button>
+            <button data-value="6" data-type="number" class="btn-base btn-dark">6</button>
+            <button data-value="-" data-type="operator" class="btn-base btn-orange">-</button>
+
+            <!-- Fourth Row -->
+            <button data-value="1" data-type="number" class="btn-base btn-dark">1</button>
+            <button data-value="2" data-type="number" class="btn-base btn-dark">2</button>
+            <button data-value="3" data-type="number" class="btn-base btn-dark">3</button>
+            <button data-value="+" data-type="operator" class="btn-base btn-orange">+</button>
+
+            <!-- Fifth Row -->
+            <div class="zero">
+                <button data-value="0" data-type="number" class="btn-base btn-dark">0</button>
+            </div>
+            <button data-value="." data-type="number" class="btn-base btn-dark">.</button>
+            <button data-type="equals" class="btn-base btn-orange">=</button>
+        </div>
+    </div>
+
+    <script>
+        const expressionDisplay = document.getElementById('expression');
+        const resultDisplay = document.getElementById('result');
+        let currentExpression = '';
+        let result = '0';
+        let waitingForNewNumber = false;
+        let evaluated = false;
+
+        function updateDisplay() {
+            expressionDisplay.textContent = currentExpression || '0';
+            resultDisplay.textContent = result;
+        }
+
+        function calculateExpression(expression) {
+            try {
+                expression = expression.replace(/x/g, '*').replace(/%/g, '/100');
+                const safeEval = new Function('return ' + expression);
+                let calculatedResult = safeEval();
+                if (calculatedResult === Infinity || calculatedResult === -Infinity) {
+                    throw new Error('Division by zero');
+                }
+                return String(parseFloat(calculatedResult.toFixed(10)));
+            } catch (error) {
+                return 'Error';
+            }
+        }
+
+        function handleInput(value, type) {
+            if (type === 'number' || type === 'operator' || value === '(' || value === ')') {
+                evaluated = false;
+            }
+
+            switch (type) {
+                case 'number':
+                    if (evaluated || result === 'Error') {
+                        currentExpression = '';
+                        result = value;
+                        evaluated = false;
+                        waitingForNewNumber = false;
+                    } else if (waitingForNewNumber) {
+                        currentExpression += value;
+                        result = value;
+                        waitingForNewNumber = false;
+                    } else if (result === '0' && value !== '.') {
+                        result = value;
+                        currentExpression = value;
+                    } else if (value === '.') {
+                        if (!result.includes('.')) {
+                            result += value;
+                            currentExpression += value;
+                        }
+                    } else {
+                        result += value;
+                        currentExpression += value;
+                    }
+                    break;
+                case 'operator':
+                    if (result === 'Error') {
+                        currentExpression = '0';
+                        result = '0';
+                        evaluated = false;
+                    }
+                    if (currentExpression.length > 0) {
+                        const lastChar = currentExpression.slice(-1);
+                        if (['+', '-', '*', '/', '%'].includes(lastChar)) {
+                            currentExpression = currentExpression.slice(0, -1) + value;
+                        } else {
+                            currentExpression += value;
+                            waitingForNewNumber = true;
+                        }
+                    } else if (result !== '0') {
+                        currentExpression = result + value;
+                        waitingForNewNumber = true;
+                    }
+                    break;
+                case 'equals':
+                    if (currentExpression.length > 0 && result !== 'Error') {
+                        let finalResult = calculateExpression(currentExpression);
+                        expressionDisplay.textContent = currentExpression + ' =';
+                        result = finalResult;
+                        currentExpression = finalResult;
+                        evaluated = true;
+                    }
+                    break;
+                case 'clear':
+                    currentExpression = '';
+                    result = '0';
+                    evaluated = false;
+                    waitingForNewNumber = false;
+                    break;
+                case 'delete':
+                    if (result === 'Error') {
+                        currentExpression = '';
+                        result = '0';
+                        evaluated = false;
+                        waitingForNewNumber = false;
+                        break;
+                    }
+                    if (currentExpression.length > 0 && !evaluated) {
+                        currentExpression = currentExpression.slice(0, -1);
+                        const lastNumberMatch = currentExpression.match(/(\d+\.?\d*|\.)$/);
+                        if (lastNumberMatch) {
+                            result = lastNumberMatch[0];
+                        } else {
+                            result = '0';
+                        }
+                    } else if (evaluated) {
+                        currentExpression = '';
+                        result = '0';
+                        evaluated = false;
+                    }
+                    if (currentExpression.length === 0) {
+                        result = '0';
+                    }
+                    break;
+            }
+            updateDisplay();
+        }
+
+        document.querySelectorAll('.calculator-grid button').forEach(button => {
+            button.addEventListener('click', () => {
+                const value = button.dataset.value || button.textContent.trim();
+                const type = button.dataset.type;
+                handleInput(value, type);
+            });
+        });
+        
+        updateDisplay();
+    </script>
+</body>
+</html>
